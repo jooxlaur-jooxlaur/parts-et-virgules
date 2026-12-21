@@ -403,7 +403,7 @@ body{padding-top:env(safe-area-inset-top)}
 .vc{fill:var(--carte);stroke:#BDB5A3;stroke-width:.7} .vc.pris{fill:var(--pris);stroke:#D9793A} .vc.la{fill:#B98B6B;stroke:#8E6344} .vc.ent{fill:var(--choco);stroke:#5E3920}
 .vcadre{fill:none;stroke:var(--encre);stroke-width:2;pointer-events:none}
 .vfil{stroke:var(--haut);stroke-width:1.5}
-.vverre{fill:rgba(255,255,255,.35);stroke:var(--encre);stroke-width:2.2;stroke-linejoin:round} .veau{fill:var(--pris)} .vgrad{stroke:var(--encre);stroke-width:1.4;opacity:.7}
+.vverre{fill:rgba(255,255,255,.35);stroke:var(--encre);stroke-width:2.2;stroke-linejoin:round} .veau{fill:var(--pris)} .veau.la{fill:#C6DCE6} .vgrad{stroke:var(--encre);stroke-width:1.4;opacity:.7}
 .vtab{display:flex;flex-direction:column;gap:2px;align-items:center;font-variant-numeric:tabular-nums;padding:0 0 2px}
 .vtr{display:flex;align-items:center;justify-content:center;gap:0;width:100%}
 .vtr > span,.vtr > button{flex:1 1 0;min-width:0;max-width:76px}
@@ -749,6 +749,25 @@ html.lectFacile #ans button{letter-spacing:.02em;word-spacing:.06em}
 html.sansMemoire #home h1{padding-right:96px}
 @media (max-width:400px){html.sansMemoire #home h1{font-size:28px}}
 #aideZones i.survol{border:2px solid rgba(36,69,181,.75);background:rgba(36,69,181,.06)}
+
+/* ═════════ la mise en lignes : une phrase par ligne, on coupe là où on respire, les petits mots restent collés ═════════ */
+/* « !important » : une vieille règle du genre « .chap span{display:block} » attrapait aussi ces morceaux et mettait chaque mot collé sur sa ligne */
+.ph{display:block !important} .gr{display:inline-block !important;max-width:100%;vertical-align:baseline} .nc{display:inline !important;white-space:nowrap}
+.ph,.gr,.nc{font-size:inherit !important;font-weight:inherit !important;color:inherit !important}
+#note .gr{text-wrap:balance}
+#note{text-wrap:pretty} #note .ph + .ph{margin-top:.12em}
+#lieMot span,.vcap,#ans button,#aideTxt,#vif,.tout .tnom,.chap,.fnom,#aideDis,#home .but,#home .pied{text-wrap:balance} .otxt,#finListe,#tliste small{text-wrap:pretty}
+@media (max-width:379.9px){ .fong:only-child .fnom{font-size:13px;padding:0 4px 0 8px} }
+/* si une phrase par ligne ne tient pas dans l'écran, les phrases se suivent (les coupes aux virgules restent) */
+#play.fil #ask .ph,#play.fil #note .ph,#play.fil #ask .gr,#play.fil #note .gr{display:inline !important} #play.fil #note .ph + .ph{margin-top:0}
+/* encore trop haut : une petite flèche dit qu'il y a une suite à faire défiler */
+#plusBas{display:none} #milieu.suite > #plusBas{display:flex;flex:none;position:sticky;bottom:0;z-index:3;height:34px;margin-top:-44px;align-items:flex-end;justify-content:center;padding-bottom:2px;pointer-events:none;background:linear-gradient(to bottom,transparent,var(--fond) 60%)}
+#plusBas path{fill:none;stroke:var(--accent);stroke-width:3;stroke-linecap:round;stroke-linejoin:round}
+/* recoller : les paquets essayés ; celui qui coince est en pointillés, avec une croix */
+.paq rect{fill:none;stroke:var(--encre);stroke-width:2.5;opacity:.5} .paq rect.non{stroke-width:4.5;stroke-dasharray:10 7;opacity:1} .paq .croix{fill:none;stroke:var(--encre);stroke-width:5.5;stroke-linecap:round}
+.reserve{fill:none;stroke:none;pointer-events:none}
+/* dans un bouton de réponse étroit, « 10 entiers » reste ensemble s'il tient, sinon il passe sur deux lignes (jamais hors du bouton) */
+#ans button .nc{display:inline-block !important;max-width:100%;white-space:normal}
 </style>
 </head>
 <body>
@@ -977,23 +996,98 @@ function fsvg(x, y, a, b, z){ z = z || 24;           // une fraction écrite dan
 /* l'horloge : le cadran, des parts d'heure, les minutes écrites autour, la grande aiguille */
 function horloge(cx, cy, r){
   const gS = s('g'), gC = s('g'), gT = s('g'), gM = s('g'), gA = s('g'), gZ = s('g');
-  const g = s('g', {class:'horloge'}, s('circle', {cx, cy, r, class:'cadran'}), gS, gC);
+  const g = s('g', {class:'horloge pubq'}, s('circle', {cx, cy, r, class:'cadran'}), gS, gC), Q = {a:0, b:1}; g.__q = () => ({a:Q.a, b:Q.b, tout:1});
   for(let i = 0; i < 12; i++){ const a = i*Math.PI/6; g.append(s('line', {x1:cx + (r - 9)*Math.sin(a), y1:cy - (r - 9)*Math.cos(a), x2:cx + (r - 2)*Math.sin(a), y2:cy - (r - 2)*Math.cos(a)})); }
   [[12, 0], [3, 1], [6, 2], [9, 3]].forEach(([n, q]) => { const a = q*Math.PI/2; g.append(tx(cx + (r - 24)*Math.sin(a), cy - (r - 24)*Math.cos(a) + 6, n, 'etiq', 18)); });
   g.append(gT, gM, gA, gZ);
   const pt = (f, d) => [cx + d*Math.sin(f*2*Math.PI), cy - d*Math.cos(f*2*Math.PI)], ang = (q, n) => -Math.PI/2 + q*2*Math.PI/n;
   const H = {g,
-    part(q0, q1, n, mot){ const am = (ang(q0, n) + ang(q1, n))/2; gS.append(s('path', {d:arc(cx, cy, r - 3, ang(q0, n), ang(q1, n)), class:'hpart'}));
+    part(q0, q1, n, mot){ if(Q.b !== n){ Q.b = n; Q.a = 0; } Q.a = Math.min(n, Q.a + q1 - q0); const am = (ang(q0, n) + ang(q1, n))/2; gS.append(s('path', {d:arc(cx, cy, r - 3, ang(q0, n), ang(q1, n)), class:'hpart'}));
       if(mot) gT.append(tx(cx + r*.5*Math.cos(am), cy + r*.5*Math.sin(am) + 7, mot, 'etiq', 20)); return H; },
-    coupe(n){ gC.textContent = ''; for(let i = 0; i < n; i++){ const [x, y] = pt(i/n, r - 3); gC.append(s('line', {x1:cx, y1:cy, x2:x, y2:y, class:'hcoupe'})); } return H; },
+    coupe(n){ Q.a = 0; Q.b = n; gC.textContent = ''; for(let i = 0; i < n; i++){ const [x, y] = pt(i/n, r - 3); gC.append(s('line', {x1:cx, y1:cy, x2:x, y2:y, class:'hcoupe'})); } return H; },
     minute(m, fin){ const [x, y] = pt(m/60, r + 13); gM.append(tx(x, y + 5, m + (fin ? ' min' : ''), 'etiq hmin', 14)); return H; },
     minutes(n){ gM.textContent = ''; for(let i = 1; i <= n; i++) H.minute(i*60/n, i === n); return H; },
-    aiguille(f){ gA.textContent = ''; const [x, y] = pt(f, r - 18); gA.append(s('line', {x1:cx, y1:cy, x2:x, y2:y, class:'aig'}), s('circle', {cx, cy, r:6, class:'aigc'})); return H; },
+    aiguille(f){ Q.b = 12; Q.a = Math.max(0, Math.min(12, Math.round(f*12))); gA.textContent = ''; const [x, y] = pt(f, r - 18); gA.append(s('line', {x1:cx, y1:cy, x2:x, y2:y, class:'aig'}), s('circle', {cx, cy, r:6, class:'aigc'})); return H; },
     balaye(f){ gS.textContent = ''; if(f > 0) gS.append(s('path', {d:arc(cx, cy, r - 3, -Math.PI/2, -Math.PI/2 + Math.min(f, 1)*2*Math.PI), class:'hpart doux'})); return H; },
     secteurs(n, fn){ gZ.textContent = ''; for(let i = 0; i < n; i++){ const z = s('path', {d:arc(cx, cy, r - 3, ang(i, n), ang(i + 1, n)), class:'hzone part'}); z.addEventListener('click', () => { gZ.textContent = ''; fn(i); }); gZ.append(z); } return H; }};
   return H; }
 
 /* ───────── le moteur : une scène = une petite histoire écrite de haut en bas ───────── */
+/* ═════════ LA MISE EN LIGNES : le texte se coupe là où on respire ═════════
+   Règles (lecture facile) : 1. une phrase par ligne ; 2. une phrase trop longue se coupe après une virgule ou deux-points, pas au milieu d'un groupe de mots ;
+   3. les petits mots (le, la, de, un, à…) et les nombres restent collés au mot qui suit.
+   Tout passe par des balises de mise en forme : le texte lui-même ne change pas d'une lettre (la voix et les robots lisent la même chose). */
+const TYPO_PETITS = 'il|elle|ils|elles|le|la|les|un|une|des|du|de|à|au|aux|en|et|ou|où|ta|ton|tes|ma|mon|mes|sa|son|ses|ce|cet|cette|ces|ne|par|sur|sous|pour|dans|sans|chez|vers|entre|avec|très|plus|pas|d’un|d’une|qu’en|qu’un|qu’une|qu’à|chaque|quel|quelle';
+const TYPO_COLLE = new RegExp('(^|[^\\p{L}\\p{N}’\'‑-])((?:(?:' + TYPO_PETITS + '|[−-]?\\d[\\d,]*)[ \\u00a0]){1,4})([^\\s\\u00a0<]+)', 'giu');
+const typoEsc = t => String(t).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+/* les petits mots collés au mot suivant (dans un morceau de texte sans balise) */
+const TYPO_UNION = /[\p{L}\p{N}]+(?:[-‑][\p{L}\p{N}]+)+/gu;
+function typoColle(t){ let r = t.replace(TYPO_COLLE, (m, av, petits, mot) => av + '<span class="nc">' + petits + mot + '</span>');
+  /* hors des groupes déjà collés : un mot à trait d'union reste entier */
+  return r.split(/(<span class="nc">[^<]*<\/span>)/).map(x => x.startsWith('<span class="nc">') ? x : x.replace(TYPO_UNION, m => '<span class="nc">' + m + '</span>')).join(''); }
+/* un petit mot juste avant un mot en gras (« donne le <b>nom</b> »), ou un nombre en gras juste avant son nom (« <b>5</b> centimes ») : ils restent ensemble */
+const TYPO_AV = new RegExp('(^|[^\\p{L}\\p{N}’\'‑-])((?:(?:' + TYPO_PETITS + '|[−-]?\\d[\\d,]*)[ \\u00a0]){1,3})(<(b|i|em|strong)\\b[^>]*>[^<]{1,24}</\\4>[.,;:!?…]?)', 'giu');
+const TYPO_AP = new RegExp('(<(b|i|em|strong)\\b[^>]*>(?:' + TYPO_PETITS + '|[−-]?\\d[\\d,]*)</\\2>)([ \\u00a0])([^\\s\\u00a0<]+)', 'giu');
+/* un petit mot juste avant une fraction reste avec elle (« entre 1/2 », « par 1/4 ») */
+const TYPO_AVF = new RegExp('(^|[^\\p{L}\\p{N}’\'‑-])((?:(?:' + TYPO_PETITS + ')[ \\u00a0]){1,2})(<span class="fr"[^>]*><span class="n">[^<]*</span><span class="d">[^<]*</span></span>)', 'giu');
+function typoGras(html){ return html.replace(TYPO_AVF, (m, av, petits, f) => av + '<span class="nc">' + petits + f + '</span>').replace(TYPO_AV, (m, av, petits, gras) => av + '<span class="nc">' + petits + gras + '</span>').replace(TYPO_AP, (m, gras, b, esp, mot) => '<span class="nc">' + gras + esp + mot + '</span>'); }
+/* un texte avec ses balises → des phrases (.ph, une par ligne) faites de groupes (.gr, qui restent entiers tant qu'ils tiennent sur la ligne) */
+function typo(html){
+  const T = typoGras(String(html)).split(/(<[^>]+>)/); let out = '', ph = [], gr = '', prof = 0, bloc = 0, bord = '', prec = '', sep = false;
+  const nu = x => x.replace(/<[^>]+>/g, '').trim();
+  const mets = (txt, brut) => { gr += brut ? txt : typoColle(txt); const m = txt.match(/[^\s\u00a0][\s\u00a0]*$/); if(m) prec = m[0][0]; };
+  const finGr = () => { const g = gr.trim(); if(g) ph.push(g); gr = ''; };
+  const finPh = () => { finGr(); if(!ph.length) return; out += (sep ? ' ' : '') + '<span class="ph">' + (ph.length === 1 ? ph[0] : ph.map(g => '<span class="gr">' + g + '</span>').join(' ')) + '</span>'; sep = true; ph = []; };
+  /* fin de phrase : un seul mot (« Oui. », « Regarde. ») reste sur la ligne de la phrase suivante */
+  const phrase = () => { if(!ph.length && /^[^\s\u00a0]+$/.test(nu(gr))) finGr(); else finPh(); };
+  const debutPhrase = c => /[\p{Lu}\p{N}«−(]/u.test(c);
+  const suivant = i => { for(let k = i; k < T.length; k++){ const y = T[k]; if(!y || (y[0] === '<' && y[y.length - 1] === '>')) continue; const c = y.trimStart()[0]; if(c) return c; } return ''; };
+  /* une coupe était en attente à la fin du morceau d'avant : on la fait (ou on rend l'espace) */
+  const regle = c => { if(bord === 'gr') finGr(); else if(debutPhrase(c)) phrase(); else gr += ' '; bord = ''; };
+  const BLOC = /^<(div|p|ul|ol|table|svg)\b/i;
+  for(let i = 0; i < T.length; i++){ const x = T[i]; if(!x) continue;
+    if(bloc){ out += x[0] === '<' ? x : typoColle(x); if(/^<\/(div|p|ul|ol|table|svg)\b/i.test(x)) bloc--; else if(BLOC.test(x) && !/\/>$/.test(x)) bloc++; continue; }
+    if(x[0] === '<' && x[x.length - 1] === '>'){
+      if(!prof && /^<(p|li)\b/i.test(x) && !/\/>$/.test(x)){ /* un paragraphe : ses phrases à lui */ const nomB = x.match(/^<(\w+)/)[1].toLowerCase(); let k = i + 1, pr = 1; for(; k < T.length; k++){ const y = T[k]; if(new RegExp('^<' + nomB + '\\b', 'i').test(y) && !/\/>$/.test(y)) pr++; else if(new RegExp('^</' + nomB + '\\b', 'i').test(y) && !--pr) break; }
+        finPh(); out += x + typo(T.slice(i + 1, k).join('')) + (T[k] || ''); i = k; bord = ''; prec = ''; sep = false; continue; }
+      if(!prof && BLOC.test(x)){ finPh(); out += x; bloc = 1; bord = ''; prec = ''; sep = false; continue; }
+      if(!prof && /^<br\b/i.test(x)){ finPh(); bord = ''; prec = ''; continue; }
+      if(/^<\//.test(x)){ prof = Math.max(0, prof - 1); gr += x; continue; }
+      if(!prof && bord) regle(suivant(i + 1));
+      gr += x; if(!/\/>$/.test(x) && !/^<(img|input|hr|wbr)\b/i.test(x)) prof++; continue; }
+    if(prof){ mets(x); continue; }
+    /* du texte au premier niveau : on y cherche les fins de phrase et les fins de groupe */
+    let t = x;
+    if(bord || (/^[ \u00a0\n]/.test(t) && /[.?!]/.test(prec))){ const c = t.trimStart()[0] || ''; if(!bord) bord = 'ph'; if(!c) continue; regle(c); t = t.trimStart(); }
+    const re = /([.?!…]+[»)”]?)([ \u00a0\n]+)|([,;:])([ \n]+)/g; let der = 0, m;
+    while((m = re.exec(t))){ const fin = m.index + m[0].length, suite = t.slice(fin);
+      if(m[1]){ const sur = /[.?!]/.test(m[1]);
+        if(!suite){ if(!sur) break; mets(t.slice(der, m.index + m[1].length)); der = fin; bord = 'ph'; break; }
+        if(!debutPhrase(suite[0]) || (!sur && !/\p{Lu}/u.test(suite[0]))) continue;                       // « en … 4 parts » : pas une fin de phrase
+        mets(t.slice(der, m.index + m[1].length)); der = fin; phrase(); }
+      else { mets(t.slice(der, m.index + 1)); der = fin; if(!suite){ bord = 'gr'; break; } finGr(); } }
+    if(der < t.length) mets(t.slice(der)); }
+  finPh(); return out.trim(); }
+/* pour un texte simple, sans balise (bulles d'aide, messages) */
+const typoT = t => typo(typoEsc(t));
+/* une légende courte en plusieurs morceaux séparés par « · » : elle ne se coupe qu'entre les morceaux */
+function typoLegende(el, t){ el.textContent = ''; String(t).split(' · ').forEach((m, i) => { if(i) el.append(' · '); const sp = document.createElement('span'); sp.className = 'gr'; sp.innerHTML = typoColle(typoEsc(m)); el.append(sp); }); }
+/* les mêmes règles pour un élément déjà à l'écran. colle = vrai : on colle seulement les petits mots (titres, étiquettes). */
+function typoEl(el, colle){ if(el.querySelector('.ph, .nc')) return; for(const c of el.querySelectorAll('*')) if(!/^(B|I|EM|STRONG|SPAN|SUP|SUB|U)$/.test(c.tagName)) return;
+  const av = el.innerHTML, ap = colle ? av.split(/(<[^>]+>)/).map(x => x[0] === '<' ? x : typoColle(x)).join('') : typo(av); if(ap !== av) el.innerHTML = ap; }
+function typoZone(racine){ if(!racine) return; racine.querySelectorAll('p, li, small, dd, figcaption').forEach(el => { if(!el.closest('svg, #ask, #note, .otxt, #lieMot')) typoEl(el); });
+  /* partout ailleurs (titres, étiquettes, boutons) : les petits mots collés, sans toucher au reste */
+  const tw = document.createTreeWalker(racine, NodeFilter.SHOW_TEXT), N = []; let n; while((n = tw.nextNode())){ const p = n.parentElement; if(!p || !/[^ \u00a0\n][ \u00a0][^ \u00a0\n]/.test(n.textContent) || p.closest('svg, script, style, .nc, .fr, #ask, #note, .otxt, #lieMot, #points, .vcap, input, textarea')) continue;
+    /* dans une boîte « flex » ou « grille », chaque morceau deviendrait une case à part (« Chapitre / 1 · / Une part ») : on n'y touche pas */
+    if(/flex|grid/.test(getComputedStyle(p).display)) continue; N.push(n); }
+  N.forEach(n => { const av = typoEsc(n.textContent), ap = typoColle(av); if(ap === av) return; const m = document.createElement('template'); m.innerHTML = ap; n.replaceWith(m.content); }); }
+if(typeof document !== 'undefined') addEventListener('DOMContentLoaded', () => { let t = 0; const Z = ['home', 'fin', 'tiroir', 'regl', 'aideUI', 'ans', 'outils'], passe = () => { t = 0; Z.forEach(id => typoZone(document.getElementById(id))); const c = document.getElementById('lieChoix'); if(c) typoZone(c); };
+  const obs = new MutationObserver(() => { if(!t) t = setTimeout(passe, 30); }); [...Z.map(id => document.getElementById(id)), document.getElementById('play')].forEach(el => { if(el) obs.observe(el, el.id === 'play' ? {childList:true} : {childList:true, subtree:true, characterData:true}); }); passe(); });
+/* la place de la leçon change sans que la page change (barre d'aide, clavier, fenêtre qu'on tire) : on refait tenir le texte et le dessin */
+if(typeof document !== 'undefined' && typeof ResizeObserver !== 'undefined') addEventListener('DOMContentLoaded', () => { const M = document.getElementById('milieu'); if(!M) return; let h0 = 0, tr = 0;
+  new ResizeObserver(() => { const h = M.clientHeight; if(Math.abs(h - h0) < 4) return; h0 = h; clearTimeout(tr); tr = setTimeout(() => { try { if(lie.serre) lie.serre(); } catch(e){} h0 = M.clientHeight; }, 80); }).observe(M); });
+if(typeof module !== 'undefined') module.exports = {typo, typoT, typoColle};
+
 let jeton = 0, cur = null;
 const ici = {ecran:'home', ci:-1, i:0};                // où on est : l'écran, le chapitre, la page
 function montre(id){ ['home', 'play', 'fin'].forEach(x => $(x).hidden = x !== id); ici.ecran = id; $('play').classList.remove('revision'); if(id !== 'play') fermeRegl(true); }
@@ -1002,22 +1096,32 @@ function contexte(my){
   /* Si la page ne tient pas : d'abord on enlève les bandes vides au-dessus et en dessous du dessin (quand il ne bouge plus, ou qu'il garde sa place). Puis, s'il le faut, on le rétrécit. */
   /* le tableau ouvert sous le dessin montre déjà les mêmes chiffres : l'explication ne les redit pas, et le dessin garde sa place (sauf si le détail en dit plus : « 2 dixièmes : 20 centimes ») */
   const dbl = () => { const N = $('note'), d = N.querySelector('.lect .dec'); if(!d) return; const v = parseFloat(d.textContent.replace(/\s/g, '').replace(',', '.')), q = lie.D.length === 1 ? lie.D[0] : null, oui = !!(q && !N.querySelector('.lect').textContent.includes(':') && lie.cartes.tableau && !lieEl.hidden && !lieEl.classList.contains('cote') && !lie.voile() && Math.abs(q.a/q.b - v) < 1e-9); N.classList.toggle('double', oui); sv.classList.toggle('petit', !oui); }; lie.dbl = dbl;
-  const serreFin = M => { if(!$('note').textContent) return; let d = M.scrollHeight - M.clientHeight; if(d > 6){ $('ans').classList.add('court'); d = M.scrollHeight - M.clientHeight; } if(d > 6){ const hs = sv.getBoundingClientRect().height; if(hs > 0) sv.style.maxHeight = Math.round(Math.max(hs*.55, hs - d)) + 'px'; } };
-  const serre = () => { const M = $('milieu'); if(lie.tasse()){ serreFin(M); return; }
+  let trop = false; const hTexte = () => $('ask').offsetHeight + $('note').offsetHeight;
+  const suiteBas = () => { const M = $('milieu'); M.classList.toggle('suite', M.scrollHeight - M.clientHeight - M.scrollTop > 8); };
+  const serreFin = M => { let d = M.scrollHeight - M.clientHeight; if(d > 6) trop = true;
+    /* pendant la question : le dessin cède un peu de place au texte, jamais plus d'un quart */
+    if(!$('note').textContent){ if(d > 6 && $('play').classList.contains('fil')){ const hs = sv.getBoundingClientRect().height; if(hs > 0) sv.style.maxHeight = Math.round(Math.max(hs*.75, hs - d)) + 'px'; } return; }
+    if(d > 6){ $('ans').classList.add('court'); d = M.scrollHeight - M.clientHeight; } if(d > 6){ const hs = sv.getBoundingClientRect().height; if(hs > 0) sv.style.maxHeight = Math.round(Math.max(hs*.55, hs - d)) + 'px'; } };
+  const serre0 = () => { const M = $('milieu'); if(lie.tasse()){ serreFin(M); return; }
     sv.setAttribute('viewBox', '0 0 340 300'); if(M.scrollHeight <= M.clientHeight + 6) return;
     if($('note').textContent || sv.classList.contains('drag') || sv.classList.contains('stable')) try { const b = sv.getBBox(), y0 = Math.max(0, Math.floor(b.y - 14)), y1 = Math.min(300, Math.ceil(b.y + b.height + 14)); if(b.height > 0 && y1 - y0 < 284) sv.setAttribute('viewBox', `0 ${y0} 340 ${y1 - y0}`); } catch(e){}
-    if(M.scrollHeight > M.clientHeight + 6) sv.classList.add('petit');
+    if(M.scrollHeight > M.clientHeight + 6){ trop = true; sv.classList.add('petit'); }
     /* encore trop haut une fois l'explication affichée : les réponses déjà données s'effacent (sauf s'il y a une erreur à voir), puis le dessin rétrécit juste ce qu'il faut */
     serreFin(M); };
-  lie.fin = () => serreFin($('milieu'));
+  /* une phrase par ligne tant que tout tient ; si ça déborde, les phrases se suivent avant que le dessin ne cède quoi que ce soit */
+  const serre = () => { const P = $('play'), p0 = sv.classList.contains('petit'); P.classList.remove('fil'); trop = false; serre0();
+    /* si se suivre ne gagne aucune ligne, on garde une phrase par ligne */
+    if(trop){ const h1 = hTexte(); if(!p0) sv.classList.remove('petit'); P.classList.add('fil'); serre0(); if(hTexte() >= h1){ if(!p0) sv.classList.remove('petit'); P.classList.remove('fil'); serre0(); } } suiteBas(); };
+  $('milieu').onscroll = suiteBas; lie.serre = () => { if(ici.ecran === 'play') serre(); }; if(!$('plusBas')) $('milieu').append(h('div', {id:'plusBas', 'aria-hidden':'true'}, s('svg', {viewBox:'0 0 22 12', width:22, height:12}, s('path', {d:'M2 2l9 8 9-8'}))));
+  lie.fin = () => { const P = $('play'); if(!P.classList.contains('fil') && $('cadre').classList.contains('serre')){ const h1 = hTexte(); P.classList.add('fil'); if(hTexte() >= h1) P.classList.remove('fil'); else lie.tasse(); } serreFin($('milieu')); suiteBas(); };
   const S = { svg:sv,
     x(e){ const q = sv.createSVGPoint(); q.x = e.clientX; q.y = e.clientY; return q.matrixTransform(sv.getScreenCTM().inverse()).x; },      // où est le doigt, dans les mesures du dessin (même si le dessin est rétréci ou recadré) bon:undefined, at:null, juste:false,
     wait: ms => new Promise((ok, non) => setTimeout(() => my === jeton ? ok() : non('stop'), TEST && !location.search.includes('lent') ? 5 : ms)),
     vide(){ sv.textContent = ''; sv.className.baseVal = ''; sv.setAttribute('viewBox', '0 0 340 300'); $('ans').className = ''; $('outils').className = ''; sv.onpointerdown = sv.onpointermove = sv.onpointerup = sv.onpointercancel = null;
       ['vif', 'ask', 'note', 'outils', 'ans'].forEach(x => $(x).textContent = ''); $('note').className = ''; $('vif').className = ''; $('outils').hidden = false; $('next').hidden = true; S.bon = undefined; S.at = null; lie.page(); },
-    ask(html, muet){ $('ask').innerHTML = nb(html); serre(); if(!muet) dire(html); },
+    ask(html, muet){ $('ask').innerHTML = typo(nb(html)); serre(); if(!muet) dire(html); },
     vif(html){ $('vif').innerHTML = nb(html); },
-    note(html, info){ $('note').className = info ? 'info' : ''; $('note').innerHTML = nb(html); dire(html.replace(/<div class="(lect|fois)">[\s\S]*$/, ''), true); if(html.includes('class="lect"')){ sv.classList.add('petit'); dbl(); } $('outils').hidden = true; serre(); $('note').scrollIntoView({block:'nearest'}); },
+    note(html, info){ $('note').className = info ? 'info' : ''; $('note').innerHTML = typo(nb(html)); dire(html.replace(/<div class="(lect|fois)">[\s\S]*$/, ''), true); if(html.includes('class="lect"')){ sv.classList.add('petit'); dbl(); } $('outils').hidden = true; serre(); $('note').scrollIntoView({block:'nearest'}); },
     choix(list, bon){ S.bon = bon; $('ans').textContent = ''; $('ans').className = ''; if(bon !== undefined){ lie.pari = true; lie.sale(); }
       return new Promise(res => { list.forEach(o => { if(typeof o === 'string') o = {h:o, v:o};
         const b = h('button', {html:nb(o.h)}); b.dataset.v = o.v;
@@ -1450,15 +1554,21 @@ function recoupe(S, a, b, o){ const F = barre({x:20, y:105, w:300, h:80}); S.svg
 
 /* simplifier : recoller les parts k par k. Ça ne marche que si ça tombe juste en haut ET en bas. */
 const chaine = (a, b, pas) => { let t = fr(a, b); pas.forEach(k => { a /= k; b /= k; t += `<span class="xk"><i class="lh">÷ ${k}</i><b>=</b><i class="lb">÷ ${k}</i></span>${fr(a, b)}`; }); return `<div class="fois">${t}</div>`; };
-function simplifie(S, a0, b0){ let a = a0, b = b0, libre = true, gt = null; const pas = [], F = barre({x:20, y:105, w:300, h:80}); S.svg.append(F.g);
+/* les paquets qu'on essaie de faire : un cadre par paquet ; celui qui coince est en pointillés, avec une croix au-dessus */
+const paquets = (S, F, a, b, k) => { const g = s('g', {class:'paq'}), o = F.o, w = o.w/b, r = b % k, n = Math.floor(b/k);
+  const cadre = (i0, m, non) => { g.append(s('rect', {x:o.x + w*i0 + 1.5, y:o.y - 9, width:w*m - 3, height:o.h + 18, rx:9, class:non ? 'non' : ''}));
+    if(non){ const cx = o.x + w*(i0 + m/2), cy = o.y - 30; g.append(s('path', {d:`M${cx - 10} ${cy - 10}L${cx + 10} ${cy + 10}M${cx + 10} ${cy - 10}L${cx - 10} ${cy + 10}`, class:'croix'})); } };
+  for(let j = 0; j < n; j++){ const dans = Math.max(0, Math.min(k, a - j*k)); cadre(j*k, k, !r && dans > 0 && dans < k); }
+  if(r) cadre(n*k, r, true); S.svg.append(g); return g; };
+function simplifie(S, a0, b0){ let a = a0, b = b0, libre = true, gt = null; const pas = [], F = barre({x:20, y:105, w:300, h:80}); S.svg.classList.add('stable'); S.svg.append(s('rect', {x:20, y:58, width:300, height:140, class:'reserve'}), F.g);
   const prem = () => [2, 3, 5, 7, 11].find(k => a % k === 0 && b % k === 0);          // le plus petit « k par k » encore possible (rien : c'est fini)
   const maj = () => { if(gt){ gt.remove(); gt = null; } F.coupe(b); F.parts.forEach((part, i) => prendre(part, i < a)); S.vif(`${fr(a, b)}${nom(a, b)}`); };
   const va = k => { a /= k; b /= k; pas.push(k); }, zero = () => { a = a0; b = b0; pas.length = 0; };
   const box = h('div', {class:'recol'}, h('small', null, 'Recoller les parts :'));
   [2, 3, 5].forEach(k => { const bt = h('button', {'aria-label':`Recoller les parts ${k} par ${k}`}, `${k} par ${k}`); box.append(bt);
     bt.onclick = () => { if(!libre) return; if(gt){ gt.remove(); gt = null; }
-      if(b % k) return S.ask(`${b} parts en tout : ${k} par ${k}, ça ne tombe pas juste.`);
-      if(a % k){ gt = grosTraits(S, F, b/k); return S.ask(`${plu(a, 'part')} orange : ${k} par ${k}, ça ne tombe pas juste. Un paquet aurait de l’orange et du blanc.`); }
+      if(b % k || a % k){ const r = b % k, x = a % k; gt = paquets(S, F, a, b, k);
+        return S.ask(r ? `Il reste ${plu(r, 'part')} : pas assez pour un paquet de ${k}.` : `Ce paquet est mélangé : ${x} orange, ${k - x} marron. On ne peut pas le recoller.`); }
       va(k); maj(); S.ask(`Recollé : ${frp(a, b, '.')} Encore possible ? Sinon, valide.`); }; });
   $('outils').append(box); maj();
   const A = {a:() => a, b:() => b, prem, chaine:() => chaine(a0, b0, pas), ok:() => !prem(),
@@ -3123,7 +3233,7 @@ function seg(ctl, e, k, opts, maj){ const el = h('div', {class:'seg'}), bs = opt
   return {sync(){ if(!opts.some(([v]) => v === e[k])) e[k] = opts[0][0]; bs.forEach(([v, b]) => b.setAttribute('aria-pressed', String(e[k] === v))); }}; }
 function bascule(ctl, e, k, lab, maj){ const b = h('button', {class:'pt'}, lab); b.onclick = () => { e[k] = !e[k]; maj(); }; ctl.append(b); return {b, sync(){ b.setAttribute('aria-pressed', String(!!e[k])); }}; }
 const traits = (F, b) => { const g = s('g', {class:'gros'}); for(let j = 1; j < b; j++) g.append(s('line', {x1:F.o.x + F.o.w*j/b, y1:F.o.y - 7, x2:F.o.x + F.o.w*j/b, y2:F.o.y + F.o.h + 7})); return g; };
-const ecris = (txt, html) => { txt.innerHTML = nb(html); };
+const ecris = (txt, html) => { txt.innerHTML = typo(nb(html)); };
 /* toucher un carré de 100 : dit quelle case est sous le doigt, à l'appui (debut = true) puis en glissant. G = {x, y, c} : où est le carré. */
 function surGrille(svg, G, fn){ svg.classList.add('peint'); let bas = false;
   const ou = ev => { const pt = svg.createSVGPoint(); pt.x = ev.clientX; pt.y = ev.clientY; const q = pt.matrixTransform(svg.getScreenCTM().inverse()), u = G.c/10, col = Math.floor((q.x - G.x)/u), row = Math.floor((q.y - G.y)/u);
@@ -3642,11 +3752,13 @@ const VUES = [
     pas:(q, d) => [q.a + d, q.b]},
 
   {id:'bouteille', t:'Bouteille de 1 litre', c:'Bouteille', monte(box, api){ const sv = vSvg(box), YB = 92, HB = 58; let R = null, n = 0;
+    const litres = (a, b) => { const t = decT(a, b); return t.includes('…') ? frS(a, b) : t; };          // 1/3 de litre : on garde la fraction, pas « 0,333… »
     const corps = x => `M${x - 8},4 h16 v13 l13,10 v${YB - 27} a6,6 0 0 1 -6,6 h-30 a6,6 0 0 1 -6,-6 v-${YB - 27} l13,-10 Z`;
     const regle = q => { if(!R) return; let k = Math.round((q.x - R.x0)/R.pas); k = Math.max(0, Math.min(R.U - 1, k)); const f = Math.max(0, Math.min(1, (YB - q.y)/HB)), v = (R.base || 0) + k*R.b + Math.round(f*R.b); if(v !== R.a) api.set(v, R.b); };
     tireOutil(sv, regle); vTape(sv, ev => regle(ptSvg(sv, ev)));
     const une = (q, x, k, lab) => { const id = 'vb' + (++n), f = Math.max(0, Math.min(1, q.a/q.b - k)), g = s('g', {class:'vbout'});
-      g.append(s('clipPath', {id}, s('path', {d:corps(x)})), s('rect', {x:x - 22, y:YB - HB*f, width:44, height:HB*f + 8, class:'veau', 'clip-path':`url(#${id})`}), s('path', {d:corps(x), class:'vverre'}));
+      g.append(s('clipPath', {id}, s('path', {d:corps(x)}))); if(q.tout && k < q.tout) g.append(s('rect', {x:x - 22, y:YB - HB, width:44, height:HB + 8, class:'veau la', 'clip-path':`url(#${id})`}));
+      g.append(s('rect', {x:x - 22, y:YB - HB*f, width:44, height:HB*f + 8, class:'veau', 'clip-path':`url(#${id})`}), s('path', {d:corps(x), class:'vverre'}));
       const pasG = q.b <= 12 ? q.b : 10; for(let i = 1; i <= pasG; i++){ const y = YB - HB*i/pasG, M = i === pasG || (pasG % 2 === 0 && i === pasG/2); g.append(s('line', {x1:x + 21, y1:y, x2:x + 21 - (M ? 11 : 6), y2:y, class:'vgrad'})); }
       if(lab) g.append(tx(x + 26, YB - HB + 4, '1 L', 'vmot g', 10.5)); return g; };
     return D => { sv.textContent = ''; R = null;
@@ -3655,12 +3767,12 @@ const VUES = [
           const pas = 60, x0 = 32, ku = Math.max(0, Math.ceil(q.a/q.b) - 1), E = Math.floor(q.a/q.b), r = q.a - E*q.b;
           for(let k = 0; k < U; k++) sv.append(une(q, x0 + k*pas, k, k === U - 1)); R = {x0, pas, U, b:q.b, a:q.a};
           vLong(sv, x0 + (U - 1)*pas + 50, VH, x0 + Math.max(0, ku - 1)*pas - 26, x0 + ku*pas + 46);
-          api.mot(!q.a ? 'vide' : !r ? `${E} bouteilles pleines` : `${plu(E, 'bouteille')} + ${decT(r, q.b)} L`); return; }
+          api.mot(!q.a ? (q.tout ? `rien de pris · ${plu(U, 'bouteille')}` : 'vide') : !r ? `${E} bouteilles pleines` : `${plu(E, 'bouteille')} + ${litres(r, q.b)} L`); return; }
         if(U > 3){ let E = Math.floor(q.a/q.b), r = q.a - E*q.b; if(!r && E > 0){ E--; r = q.b; }
           sv.append(tx(30, VH/2 + 8, E + ' ×', 'vmot', 20), une({a:1, b:1}, 76, 0, false), tx(112, VH/2 + 7, '+', 'vmot doux', 18), une({a:r, b:q.b}, 148, 0, true)); R = {x0:148, pas:60, U:1, b:q.b, a:q.a, base:E*q.b};
           api.mot(r === q.b ? `${E + 1} bouteilles pleines` : `${plu(E, 'bouteille')} + ${decT(r, q.b)} L`); return; }
         const pas = 60, x0 = VW/2 - (U - 1)*pas/2 - (U === 1 ? 6 : 0); for(let k = 0; k < U; k++) sv.append(une(q, x0 + k*pas, k, k === U - 1)); R = {x0, pas, U, b:q.b, a:q.a};
-        const cl = q.a*100/q.b; api.mot(q.a ? `${decT(q.a, q.b)} L` + (Number.isInteger(cl) && cl < 100 ? ` · ${cl} cL` : '') : 'vide');
+        const cl = q.a*100/q.b; api.mot(q.a ? `${litres(q.a, q.b)} L` + (Number.isInteger(cl) && cl < 100 ? ` · ${cl} cL` : '') : !q.tout ? 'vide' : q.tout > 1 ? `rien de pris · ${q.tout} bouteilles` : q.b > 1 ? `rien de pris · ${q.b} parts` : 'entière : 1 L');
       } else { const m = D.length, pas = Math.min(66, VW/m); D.forEach((q, i) => { if(q.a < 0 || q.a > q.b) return; sv.append(une(q, VW/2 + (i - (m - 1)/2)*pas - 4, 0, false)); }); api.mot(D.map(q => frS(q.a, q.b) + ' L').join('   ·   ')); } }; },
     pas:(q, d) => [q.a + d, q.b]},
 
@@ -3688,7 +3800,7 @@ if(!save.lie || typeof save.lie !== 'object') save.lie = {}; if(!save.lie.c || t
 const sceneEl = $('scene'), lieEl = $('lie'), cadreEl = $('cadre');
 /* quand les vues n'ont plus la place (les outils sont ouverts sur un téléphone) : une pastille le dit, et les ramène */
 const lieCache = h('button', {id:'lieCache', type:'button'}); lieCache.hidden = true; cadreEl.append(lieCache);
-lieCache.onclick = () => { if(!(lie.rouvre && lie.rouvre())){ lie.force = true; lie.maj(); } };
+lieCache.onclick = () => { if(lie.plie || !(lie.rouvre && lie.rouvre())){ lie.force = true; lie.maj(); } };
 const lie = {D:[], L:[], recoit:null, libre:null, pari:false, moi:false, reduit:false, sig:'', crop:null, cartes:{}, t:0, chap:null, sait:{}, grand:null,
   /* cette vue sait-elle dessiner ces nombres ? On l'essaie à blanc, une fois par nombre. */
   peut(id, D){ const k = id + '|' + JSON.stringify(D.map(q => [q.a, q.b, q.tout || 0])) + '|' + ((lie.conf() || {}).niv || 3); if(k in lie.sait) return lie.sait[k];
@@ -3699,7 +3811,7 @@ const lie = {D:[], L:[], recoit:null, libre:null, pari:false, moi:false, reduit:
   ecris(c){ save.lie.c[c.id] = {dock:c.dock, ouv:c.ouv}; garde(); },
   max(){ const H = $('fenLecon').clientHeight; return lieEl.classList.contains('cote') ? Math.max(1, Math.min(3, Math.floor((H - 190)/160))) : H < 600 ? 1 : cadreEl.clientWidth >= 560 ? 3 : 2; },
   /* la leçon n'a plus qu'un petit bout d'écran (les outils sont ouverts sur un téléphone) : les vues attendent, les outils suivent quand même */
-  etroit(){ const e = $('fenLecon').clientHeight < 440 && getComputedStyle(cadreEl).flexDirection !== 'row'; if(!e) lie.force = false; return e && !lie.force; },
+  etroit(){ const e = $('fenLecon').clientHeight < 440 && getComputedStyle(cadreEl).flexDirection !== 'row'; if(!e && !lie.plie) lie.force = false; return (e || lie.plie) && !lie.force; },
   /* lire le dessin de la leçon : les éléments qui publient (classe pubq), puis les tablettes et pizzas posées seules */
   lis(){ const L = []; let recoit = sceneEl.__r || null, nr = recoit ? 1 : 0; const gr = {};
     sceneEl.querySelectorAll('.pubq').forEach(g => { if(typeof g.__q !== 'function') return; const q = g.__q(); if(!q) return; (Array.isArray(q) ? q : [q]).forEach(x => L.push(Object.assign({}, x))); if(g.__r){ recoit = g.__r; nr++; } });
@@ -3707,7 +3819,7 @@ const lie = {D:[], L:[], recoit:null, libre:null, pari:false, moi:false, reduit:
       const k = g.dataset.q; if(k){ const G = gr[k] || (gr[k] = {a:0, b, tout:0}); if(G.b === b){ G.a += a; G.tout++; if(!L.includes(G)) L.push(G); } } else L.push({a, b, tout:1}); });
     const u = sceneEl.dataset.u; if(u) L.forEach(q => { if(!q.u) q.u = u; });
     const bon = L.length && L.length <= 3 && L.every(q => Number.isInteger(q.a) && Number.isInteger(q.b) && q.b > 0); return {L:bon ? L : [], recoit:bon && L.length === 1 && nr === 1 ? recoit : null}; },
-  page(){ lie.fermeGrand(true); lie.pari = false; lie.moi = false; lie.reduit = false; lie.crop = null; lie.sig = ''; if(!save.lie.off) lie.libre = null; sceneEl.__r = null; delete sceneEl.dataset.u; lie.sale(); },
+  page(){ lie.fermeGrand(true); lie.plie = false; lie.pari = false; lie.moi = false; lie.reduit = false; lie.crop = null; lie.sig = ''; if(!save.lie.off) lie.libre = null; sceneEl.__r = null; delete sceneEl.dataset.u; lie.sale(); },
   sale(){ if(lie.t) return; lie.t = setTimeout(() => { lie.t = 0; lie.maj(); }, 20); },
   /* une vue (ou un outil) propose une nouvelle quantité */
   regle(a, b){ if(lie.voile()) return; const src = lie.D.length === 1 ? lie.D[0] : null; if(!Number.isFinite(a) || !Number.isFinite(b) || b <= 0) return;
@@ -3727,9 +3839,10 @@ const lie = {D:[], L:[], recoit:null, libre:null, pari:false, moi:false, reduit:
     return true; },
   /* si la page déborde : les vues se tassent (plus petites, sans leur nom) */
   tasse(){ cadreEl.classList.remove('serre', 'juste', 'grand'); $('ans').classList.remove('court'); sceneEl.style.maxHeight = ''; if(!lie.recadre()) return false; const M = $('milieu'); if(M.scrollHeight > M.clientHeight + 6) cadreEl.classList.add('serre'); return true; },
-  maj(){ const c = lie.conf(), et = !!c && lie.etroit(); lieEl.hidden = !c || et; lieCache.hidden = !et; if(!c || et) lie.fermeGrand(true); if(!c){ lie.tasse(); lie.fin && lie.fin(); lie.suiveurs.forEach(f => { try { f(); } catch(e){} }); return; }
+  maj(){ if(lie.plie && !lie.force && !$('note').textContent) lie.plie = false;          // l'explication est partie : les vues repliées reviennent
+    const c = lie.conf(), et = !!c && lie.etroit(); lieEl.hidden = !c || et; lieCache.hidden = !et; if(!c || et) lie.fermeGrand(true); if(!c){ lie.tasse(); lie.fin && lie.fin(); lie.suiveurs.forEach(f => { try { f(); } catch(e){} }); return; }
     if(et){ const n = c.ouv.length, t = n > 1 ? n + ' vues cachées' : n ? '1 vue cachée' : 'Vues'; if(lieCache.dataset.t !== t){ lieCache.dataset.t = t; lieCache.textContent = ''; lieCache.append(ico(c.dock[0] || 'carre'), t, h('b', null, n ? 'Voir' : 'Ouvrir')); }
-      lieCache.setAttribute('aria-label', (n ? 'Les vues sont cachées : les outils prennent la place. ' : '') + 'Toucher pour voir les vues.'); }
+      lieCache.setAttribute('aria-label', (lie.plie ? 'Les vues sont repliées : le dessin et l’explication passent avant. ' : n ? 'Les vues sont cachées : les outils prennent la place. ' : '') + 'Toucher pour voir les vues.'); }
     lieEl.classList.toggle('cote', getComputedStyle(cadreEl).flexDirection === 'row');
     const X = lie.lis(), sg = JSON.stringify(X.L.map(q => [q.a, q.b, q.u, q.de, q.tout]));
     if(sg !== lie.sig){ lie.sig = sg; if(!save.lie.off) lie.libre = null; }
@@ -3752,6 +3865,9 @@ const lie = {D:[], L:[], recoit:null, libre:null, pari:false, moi:false, reduit:
     Object.keys(lie.cartes).forEach(id => vCale(lie.cartes[id].corps)); lie.majGrand();
     /* en tout dernier : si ça dépasse encore, la réponse déjà donnée s'efface, puis le dessin de la leçon rétrécit juste ce qu'il faut */
     if(lie.fin) lie.fin();
+    /* le dessin de la leçon passe avant les vues : si l'explication l'a trop rétréci (moins de 150 px, et moins de 60 % de sa taille), les vues se replient dans la pastille. Un toucher les rouvre. */
+    if(!cote && ouv.length && !lie.voile() && !lie.plie && !lie.force && $('note').textContent){ const r = sceneEl.getBoundingClientRect(), vb = sceneEl.viewBox.baseVal, nat = vb.width ? r.width*vb.height/vb.width : 0;
+      if(r.height > 0 && r.height < Math.min(150, nat*.6)){ lie.plie = true; lie.maj(); return; } }
     if(!lie.voile() && $('note').textContent && trop() > 0) $('note').scrollIntoView({block:'nearest'});
     lie.suiveurs.forEach(f => { try { f(); } catch(e){} }); },
   /* il reste de la place : les vues grandissent. Elles reprennent leur taille dès que la page déborde. */
@@ -3762,7 +3878,7 @@ const lie = {D:[], L:[], recoit:null, libre:null, pari:false, moi:false, reduit:
   /* une vue en grand : la même vue, la même quantité, plus de place pour le doigt */
   ouvreGrand(id){ lie.fermeGrand(true); const V = vueDe(id); if(!V || !lie.conf() || lie.voile()) return;
     const corps = h('div', {class:'vcorps gcorps'}), cap = h('span', {class:'vcap', 'aria-live':'polite'}), x = h('button', {class:'gx', type:'button', 'aria-label':'Fermer la vue en grand'}, ico('croix'), 'Fermer');
-    const api = {set:(a, b) => lie.regle(a, b), redessine:() => G.maj(lie.D), niv:() => (lie.conf() || {niv:3}).niv, mot:t => { cap.textContent = nbT(t); }};
+    const api = {set:(a, b) => lie.regle(a, b), redessine:() => G.maj(lie.D), niv:() => (lie.conf() || {niv:3}).niv, mot:t => { typoLegende(cap, nbT(t)); }};
     const brut = V.monte(corps, api), G = lie.grand = {id, corps, api, maj:D => { const sv = corps.querySelector('svg'); if(sv) sv.__long = null; api.rien = false; brut(D); vApres(corps); }};
     if(V.pas){ const bt = (d, k) => { const b = h('button', {class:'vpas ' + (d < 0 ? 'm' : 'p'), 'aria-label':(d < 0 ? 'Un de moins' : 'Un de plus') + ' : ' + V.t}, ico(k)); b.onclick = () => { if(lie.D.length !== 1) return; const r = V.pas(lie.D[0], d, corps, api); if(r) lie.regle(r[0], r[1]); }; tient(b); return b; }; G.moins = bt(-1, 'moins'); G.plus = bt(1, 'plus'); }
     const el = G.el = h('div', {id:'vGrand', role:'dialog', 'aria-modal':'true', 'aria-label':V.t + ', en grand'}, h('div', {class:'gcarte'}, h('div', {class:'gtete'}, ico(id), h('b', null, V.t), aideBouton(), x), corps, h('div', {class:'vpied'}, G.moins || '', cap, G.plus || '')));
@@ -3776,24 +3892,25 @@ const lie = {D:[], L:[], recoit:null, libre:null, pari:false, moi:false, reduit:
     if(lie.pari) t = 'Parie d’abord. Les vues répondent après.';
     else if(lie.voile()) t = 'Valide d’abord. Les vues répondent après.';
     else if(save.lie.off) t = 'Lien coupé : les vues bougent sans la leçon.';
+    else if(lie.libre && !X.L.length) t = 'Ici, les vues sont libres. Tu explores.';
     else if(lie.libre){ const r = h('button', {class:'vretour'}, ico('retour'), 'Leçon'); r.setAttribute('aria-label', 'Revenir au nombre de la leçon'); r.onclick = () => { lie.libre = null; lie.maj(); }; M.append(h('span', null, 'À toi : tu explores.'), r); return; }
-    else if(!X.L.length) t = 'Touche une vue pour essayer.';
+    else if(!X.L.length) t = 'Ici, les vues sont libres. Touche-les pour essayer.';
     else if(X.L.length === 1 && X.L[0].tout && !X.L[0].a) t = X.L[0].tout > 1 ? `Rien n’est pris : tu vois les ${X.L[0].tout} unités.` : 'Rien n’est pris : tu vois l’unité entière.';
     else { t = X.L.length > 1 ? 'Les mêmes nombres, vus autrement.' : lie.recoit ? 'La même quantité. Touche : tout bouge ensemble.' : 'La même quantité, vue autrement.'; M.classList.add('calme'); }
-    M.append(h('span', null, t)); },
-  dock(c, dock, ouv, tous){ tous = tous || ouv; const K = $('lieDock'), non = lie.voile() ? [] : dock.filter(id => !lie.peut(id, lie.D)), cle = dock.join() + '|' + ouv.join() + '|' + tous.join() + '|' + non.join() + '|' + !!save.lie.off; if(K.dataset.cle === cle) return; K.dataset.cle = cle; K.textContent = '';
+    M.append(h('span', {html:typoT(t)})); },
+  dock(c, dock, ouv, tous){ tous = tous || ouv; const K = $('lieDock'), non = lie.voile() ? [] : dock.filter(id => !lie.peut(id, lie.D)), seules = !save.lie.off && !lie.voile() && !lie.L.length, cle = dock.join() + '|' + ouv.join() + '|' + tous.join() + '|' + non.join() + '|' + !!save.lie.off + '|' + seules; if(K.dataset.cle === cle) return; K.dataset.cle = cle; K.textContent = '';
     dock.forEach(id => { const V = vueDe(id), on = ouv.includes(id), att = !on && tous.includes(id), b = h('button', {class:'dv' + (att ? ' att' : '') + (non.includes(id) ? ' nepeut' : ''), 'aria-pressed':String(on), 'aria-label':(on ? 'Réduire la vue ' : att ? 'Montrer la vue ' : 'Ouvrir la vue ') + V.t + (non.includes(id) ? ' (ne peut pas montrer ce nombre)' : ''), title:V.t}, ico(id), h('span', null, V.c)); b.dataset.vue = id;
       b.onclick = () => { const k = lie.conf(); if(!k) return; let o = k.ouv.filter(x => x !== id); if(!on){ o.push(id); const mx = lie.max(); if(o.length > mx) o = o.slice(o.length - mx); } k.ouv = o; if(!k.dock.includes(id)) k.dock.push(id); lie.ecris(k); lie.maj(); }; K.append(b); });
     const pl = h('button', {class:'dv outil', id:'liePlus', 'aria-label':'Choisir les vues de ce chapitre', title:'Choisir les vues'}, ico('plus'), h('span', null, 'Vues')); pl.onclick = () => lie.choix(); K.append(h('span', {class:'dsep'}), pl);
-    const li = h('button', {class:'dv outil', id:'lieLien', 'aria-pressed':String(!save.lie.off), 'aria-label':save.lie.off ? 'Relier les vues à la leçon' : 'Couper le lien avec la leçon', title:save.lie.off ? 'Lien coupé' : 'Lié à la leçon'}, ico(save.lie.off ? 'delie' : 'lien'), h('span', null, save.lie.off ? 'Coupé' : 'Lié'));
+    const li = h('button', {class:'dv outil' + (seules ? ' seules' : ''), id:'lieLien', 'aria-pressed':String(!save.lie.off && !seules), 'aria-label':seules ? 'Sur cette page, la leçon ne donne pas de nombre à suivre : les vues sont libres' : save.lie.off ? 'Relier les vues à la leçon' : 'Couper le lien avec la leçon', title:seules ? 'Rien à suivre sur cette page' : save.lie.off ? 'Lien coupé' : 'Lié à la leçon'}, ico(save.lie.off || seules ? 'delie' : 'lien'), h('span', null, seules ? 'Libre' : save.lie.off ? 'Coupé' : 'Lié'));
     li.onclick = () => { save.lie.off = !save.lie.off; lie.libre = null; garde(); lie.maj(); }; K.append(li); },
   vues(c, ouv){ const B = $('lieVues'); Object.keys(lie.cartes).forEach(id => { if(!ouv.includes(id)){ lie.cartes[id].el.remove(); delete lie.cartes[id]; } });
     ouv.forEach(id => { let K = lie.cartes[id]; const V = vueDe(id);
-      if(!K){ const corps = h('div', {class:'vcorps'}), cap = h('span', {class:'vcap', 'aria-live':'polite'}), el = h('div', {class:'vue' + (V.bande ? ' bande' : ''), 'data-vue':id}), api = {set:(a, b) => lie.regle(a, b), redessine:() => K.maj(lie.D), niv:() => (lie.conf() || {niv:3}).niv, mot:t => { cap.textContent = nbT(t); }};
+      if(!K){ const corps = h('div', {class:'vcorps'}), cap = h('span', {class:'vcap', 'aria-live':'polite'}), el = h('div', {class:'vue' + (V.bande ? ' bande' : ''), 'data-vue':id}), api = {set:(a, b) => lie.regle(a, b), redessine:() => K.maj(lie.D), niv:() => (lie.conf() || {niv:3}).niv, mot:t => { typoLegende(cap, nbT(t)); }};
         const brut = V.monte(corps, api); K = lie.cartes[id] = {el, corps, api, maj:D => { const sv = corps.querySelector('svg'); if(sv) sv.__long = null; brut(D); vApres(corps); }};
         if(!V.bande){ K.zoom = h('button', {class:'vzoom', type:'button', 'aria-label':'Voir en grand : ' + V.t, title:'En grand'}, ico('grand')); K.zoom.onclick = () => lie.ouvreGrand(id); }
         if(V.pas){ const bt = (d, k) => { const b = h('button', {class:'vpas ' + (d < 0 ? 'm' : 'p'), 'aria-label':(d < 0 ? 'Un de moins' : 'Un de plus') + ' : ' + V.t}, ico(k)); b.onclick = () => { if(lie.D.length !== 1) return; const r = V.pas(lie.D[0], d, corps, api); if(r) lie.regle(r[0], r[1]); }; tient(b); return b; }; K.moins = bt(-1, 'moins'); K.plus = bt(1, 'plus'); }
-        if(V.bande) el.append(K.moins ? h('div', {class:'vrang'}, K.moins, corps, K.plus) : corps); else el.append(h('small', {class:'vnom'}, V.t), corps, h('div', {class:'vpied'}, K.moins || '', cap, K.plus || ''));
+        if(V.bande) el.append(K.moins ? h('div', {class:'vrang'}, K.moins, corps, K.plus) : corps); else el.append(h('small', {class:'vnom'}, h('span', {html:typoColle(typoEsc(V.t))})), corps, h('div', {class:'vpied'}, K.moins || '', cap, K.plus || ''));
         el.append(h('div', {class:'vvoile', 'aria-hidden':'true'}, '?')); if(K.zoom) el.append(K.zoom); }
       K.el.classList.toggle('seule', !V.bande && !lieEl.classList.contains('cote') && ouv.filter(x => !vueDe(x).bande).length === 1);
       B.append(K.el); K.api.rien = false; K.maj(lie.D); const seul = lie.D.length === 1 && !lie.voile(); if(K.moins){ K.moins.disabled = K.plus.disabled = !seul || K.api.rien; } if(K.zoom) K.zoom.hidden = lie.voile() || !!K.api.rien;
@@ -3841,7 +3958,7 @@ const visibles = () => [...bureau.children].filter(f => f.classList.contains('fe
 function tailleF(){ const st = feuilleEl.style; st.height = '';
   if(FE.mode === 'bas' && FE.etat === 'mi'){ const H = bureau.clientHeight; if(!FE.h) FE.h = Math.round(H*.47); FE.h = Math.max(Math.min(220, H - 150), Math.min(H - 150, FE.h)); st.height = FE.h + 'px'; } }
 function onglets(){ fOngs.textContent = ''; let actif = null;
-  ouverts.forEach(o => { const O = OUTILS.find(x => x.id === o.id), on = o.id === FE.actif, b = h('button', {class:'fnom', role:'tab', 'aria-selected':String(on), 'aria-label':O.t, title:O.t}, ouverts.length > 1 ? COURT[o.id] || O.t : O.t), g = h('div', {class:'fong' + (on ? ' on' : '')}, b);
+  ouverts.forEach(o => { const O = OUTILS.find(x => x.id === o.id), on = o.id === FE.actif, b = h('button', {class:'fnom', role:'tab', 'aria-selected':String(on), 'aria-label':O.t, title:O.t, html:typoColle(typoEsc(ouverts.length > 1 || innerWidth < 380 ? COURT[o.id] || O.t : O.t))}), g = h('div', {class:'fong' + (on ? ' on' : '')}, b);
     b.onclick = () => { FE.actif = o.id; if(FE.etat === 'bas') FE.etat = 'mi'; range(); };
     if(on){ const x = h('button', {class:'fx', 'aria-label':'Fermer l’outil ' + O.t, title:'Fermer'}, ico('croix')); x.onclick = () => fermeOutil(o.id); g.append(x); actif = g; }
     fOngs.append(g); });
@@ -4153,7 +4270,8 @@ async function pontTour(S, T, t){ S.vide(); lie.moi = true; lie.sale(); S.vif(t 
     $('ans').textContent = ''; $('ans').className = ''; }
   S.ask(pColle(T.fin || 'Même quantité, deux dessins.')); await S.suite(); return fautes; }
 /* une fraction ne quitte jamais sa virgule ou son point : pas de retour à la ligne entre les deux */
-function pColle(t){ return String(t).replace(/(<span class="fr"[^>]*>.*?<\/span><\/span>)([,.;:!?])/g, '<span class="colle">$1$2</span>'); }
+/* la fraction reste collée à SA ponctuation. Avant, avec deux fractions dans la phrase, toute la phrase devenait insécable et sortait de l'écran. */
+function pColle(t){ return String(t).replace(/(<span class="fr"[^>]*><span class="n">[^<]*<\/span><span class="d">[^<]*<\/span><\/span>)([,.;:!?])/g, '<span class="colle">$1$2</span>'); }
 
 /* la page « Refais-le ici » : un exemple. S'il y a eu une erreur, un deuxième avec d'autres nombres. */
 function pont(tours){ const f = async S => { for(let t = 0; t < tours.length; t++){ const e = await pontTour(S, tours[t], t); if(!e) break; } }; f.id = 'pont'; f.pont = tours; return f; }
@@ -4520,7 +4638,7 @@ function aideBouton(cls){ const b = h('button', {class:'aideB' + (cls ? ' ' + cl
     ['#regler', 'Régler', 'Change les nombres de cette page. Pour refaire l’exercice avec tes propres nombres.'],
     ['#play .ouvreBoite', 'Les outils', 'Ouvre la boîte à outils. Un outil s’ouvre à côté de la leçon, sans la fermer.'],
     /* ── la leçon : les vues liées ── */
-    ['#lieLien', 'Lié', 'Lié : les vues suivent le dessin de la leçon. Touche pour couper le lien, et régler les vues toi-même.'],
+    ['#lieLien', el => el.classList.contains('seules') ? 'Libre' : 'Lié', el => el.classList.contains('seules') ? 'Libre : sur cette page, la leçon ne donne pas de nombre à suivre. Les vues bougent seules. Touche-les pour essayer.' : 'Lié : les vues suivent le dessin de la leçon. Touche pour couper le lien, et régler les vues toi-même.'],
     ['#liePlus', 'Vues', 'Choisis les vues proposées dans ce chapitre : pizza, tablette, droite, tableau…'],
     ['#lieCache', 'Ranger les vues', 'Referme les vues, pour revoir le dessin de la leçon en grand.'],
     ['#lieDock .dv', el => 'La vue « ' + mot(el) + ' »', 'Ouvre ou referme cette vue. Une vue montre le même nombre que la leçon, d’une autre façon.'],
@@ -4615,7 +4733,7 @@ function aideBouton(cls){ const b = h('button', {class:'aideB' + (cls ? ' ' + cl
   const dessus = el => { const b = boite(el); if(b.vide) return false; const c = getComputedStyle(el); if(c.visibility === 'hidden' || c.display === 'none') return false;
     return [[.5, .5], [.2, .3], [.8, .7]].some(([fx, fy]) => { /* la bulle de l'aide ne compte pas : elle peut passer devant */ const t = document.elementsFromPoint(b.x + b.w*fx, b.y + b.hh*fy).find(x => !x.closest('#aideUI')); return t && (t === el || el.contains(t) || t.contains(el) && (el.disabled || resous(t) && resous(t).el === el)); }); };
   const dit = t => { if(!save.voix || !window.speechSynthesis || TEST && !location.search.includes('voix')) return; try { speechSynthesis.cancel(); const u = new SpeechSynthesisUtterance(voixMots(t)); u.lang = 'fr-FR'; u.rate = .95; speechSynthesis.speak(u); } catch(e){} };
-  const pose = (el, nom, t, mode) => { AIDE.el = el; bNom.textContent = nom; bTxt.textContent = t; pTour.hidden = mode !== 'tour'; pIntro.hidden = mode !== 'intro'; bulle.hidden = anneau.hidden = false; place(); dit(nom + '. ' + t); };
+  const pose = (el, nom, t, mode) => { AIDE.el = el; bNom.textContent = nom; bTxt.innerHTML = typoT(t); pTour.hidden = mode !== 'tour'; pIntro.hidden = mode !== 'intro'; bulle.hidden = anneau.hidden = false; place(); dit(nom + '. ' + t); };
   const place = () => { const el = AIDE.el; if(!el || !el.isConnected){ bulle.hidden = anneau.hidden = true; return; } const b = boite(el), V = vp();
     anneau.style.transform = `translate(${b.x - 4}px, ${b.y - 4}px)`; anneau.style.width = b.w + 8 + 'px'; anneau.style.height = b.hh + 8 + 'px';
     bulle.style.maxWidth = Math.min(340, V.w - 16) + 'px'; const bw = bulle.offsetWidth, bh = bulle.offsetHeight, bas = barre2.classList.contains('haut') ? 0 : barre2.offsetHeight + 10, haut = barre2.classList.contains('haut') ? barre2.offsetHeight + 10 : 0;
